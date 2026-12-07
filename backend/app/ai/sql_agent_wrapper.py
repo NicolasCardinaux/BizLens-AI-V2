@@ -51,29 +51,37 @@ def get_allowed_tables_for_role(user_role: Optional[str] = None) -> list[str]:
 def _create_readonly_engine(database_url: str):
     """
     Crea un SQLAlchemy engine que abre todas las conexiones en modo
-    read-only a nivel de PostgreSQL.  Esto impide cualquier escritura
+    read-only (PostgreSQL o SQLite). Esto impide cualquier escritura
     aunque el LLM genere un query DML.
     """
-    import os
-
     # Normalizar la URL para SQLAlchemy (psycopg2)
     url = database_url
     if url.startswith("postgresql://") and "+psycopg2" not in url:
         url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
 
-    ro_engine = create_engine(
-        url,
-        pool_size=2,          # Pool pequeño — solo para el agente
-        max_overflow=2,
-        pool_pre_ping=True,
-        connect_args={"options": "-c default_transaction_read_only=on"},
-    )
+    is_sqlite = url.startswith("sqlite")
+    if is_sqlite:
+        ro_engine = create_engine(
+            url,
+            connect_args={"check_same_thread": False},
+        )
+    else:
+        ro_engine = create_engine(
+            url,
+            pool_size=2,          # Pool pequeño — solo para el agente
+            max_overflow=2,
+            pool_pre_ping=True,
+            connect_args={"options": "-c default_transaction_read_only=on"},
+        )
 
-    # Doble seguridad: ejecutar SET en cada nueva conexión del pool
+    # Doble seguridad: ejecutar SET/PRAGMA en cada nueva conexión del pool
     @event.listens_for(ro_engine, "connect")
     def set_readonly(dbapi_conn, connection_record):
         cursor = dbapi_conn.cursor()
-        cursor.execute("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY;")
+        if is_sqlite:
+            cursor.execute("PRAGMA query_only = ON;")
+        else:
+            cursor.execute("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY;")
         cursor.close()
 
     # Propagar RLS app.current_tenant en cada transacción iniciada por el SQL Agent

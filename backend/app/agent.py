@@ -514,10 +514,14 @@ def get_bizlens_agent(
             raise ValueError("Wrapper retornó None")
     except Exception as _sql_wrapper_err:
         import logging
+
+        from sqlalchemy import inspect as sa_inspect
         logging.getLogger(__name__).warning(
             f"[Agent] SQL wrapper no disponible ({_sql_wrapper_err}), usando engine principal con whitelist."
         )
-        agent_sql_db = SQLDatabase(engine, include_tables=get_allowed_tables_for_role(user_role))
+        existing_tables = set(sa_inspect(engine).get_table_names())
+        allowed_tables = [t for t in get_allowed_tables_for_role(user_role) if t in existing_tables]
+        agent_sql_db = SQLDatabase(engine, include_tables=allowed_tables)
 
     def _handle_parsing_error(error) -> str:
         err_str = str(error)
