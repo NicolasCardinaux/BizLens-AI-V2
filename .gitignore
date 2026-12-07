@@ -1,0 +1,95 @@
+# ── Secretos & Configuración Local ──────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+frontend/.env
+frontend/.env.local
+
+# ── Logs ────────────────────────────────────────────────────────────────────
+backend_logs.txt
+*.log
+
+# ── Python ──────────────────────────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+htmlcov/
+.coverage
+
+# ── Node.js ──────────────────────────────────────────────────────────────────
+node_modules/
+dist/
+build/
+
+# ── OS ───────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Scripts de Fix Temporales (cleanup) ──────────────────────────────────────
+backend/app/fix_*.py
+backend/app/delete_*.py
+
+# ── Archivos de datos de usuario (uploads/stored_files) ──────────────────────
+# NO subir archivos Excel/CSV de clientes al repo
+backend/uploads/
+backend/stored_files/
+backend/temp/
+
+# ── Bases de datos SQLite locales ─────────────────────────────────────────────
+*.db
+backend/*.db
+backend/**/*.db
+
+# ── Celery scheduler state ────────────────────────────────────────────────────
+celerybeat-schedule
+backend/celerybeat-schedule
+
+# ── Backups y Archivos Comprimidos ────────────────────────────────────────────
+*.zip
+*.tar.gz
+*.rar
+backups/
+*.sql.gz
+
+# ── Archivos de análisis/debug puntuales ──────────────────────────────────────
+test.js
+test_bg.py
+test_excel.py
+inspect_excel.py
+read_docx.py
+read_pdf.py
+analyze.py
+check_db.py
+cleanup_db.py
+fix_metadatos_orphans.py
+regenerate_module_config.py
+backend/analyze.py
+backend/check_db.py
+backend/cleanup_db.py
+backend/fix_metadatos_orphans.py
+backend/regenerate_module_config.py
+backend/test_excel.py
+
+# ── PDFs y DOCXs de la tesina (archivos grandes no relacionados al código) ────
+*.pdf
+*.docx
+
+# ── CSVs y XLS de ejemplo en la raíz ─────────────────────────────────────────
+*.csv
+*.xls
+*.xlsx
+Ejemplos exels/
+
+# ── Cachés de herramientas, insumos privados y backups internos ───────────────
+.ruff_cache/
+backend/.ruff_cache/
+ENTREGA_INSUMOS_TESINA/
+frontend/.git_bak/
+CONTEXTO_BIZLENS.md
+backend/ejemplos/
+backend/tests/fixtures/
+
+

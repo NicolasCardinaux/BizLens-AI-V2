@@ -1,0 +1,74 @@
+# docker-compose.override.yml — BizLens AI (Development)
+#
+# Este archivo se aplica AUTOMÁTICAMENTE sobre docker-compose.yml en entornos
+# de desarrollo. En producción, usar solo docker-compose.yml.
+#
+# Características del entorno de desarrollo:
+#   - Hot reload habilitado (uvicorn --reload para backend, vite dev para frontend)
+#   - Volúmenes de código montados para edición en tiempo real
+#   - Puerto de debugging expuesto para el backend (5678 debugpy)
+#   - Variables de entorno de desarrollo (DEBUG=true, LOG_LEVEL=debug)
+#
+# Uso:
+#   docker compose up          # usa docker-compose.yml + este override automáticamente
+#   docker compose -f docker-compose.yml up   # solo producción, sin override
+
+services:
+
+  # ── Backend con hot reload ────────────────────────────────────────────────
+  backend:
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir /app
+    environment:
+      APP_ENV: development
+      DEBUG: "true"
+      LOG_LEVEL: debug
+    volumes:
+      - ./backend:/app              # Código fuente montado (edición en vivo)
+      - /app/venv                   # Excluir venv del mount
+    ports:
+      - "8000:8000"
+      - "5678:5678"
+
+  # ── Celery Worker con hot reload ──────────────────────────────────────────
+  celery_worker:
+    command: >
+      watchmedo auto-restart
+        --directory=/app --pattern="*.py" --recursive
+        -- celery -A app.celery_app worker --loglevel=debug --concurrency=1 -Q default,reports,etl
+    environment:
+      APP_ENV: development
+      LOG_LEVEL: debug
+    volumes:
+      - ./backend:/app
+      - /app/venv
+
+  # ── Celery Beat con hot reload ────────────────────────────────────────────
+  celery_beat:
+    environment:
+      APP_ENV: development
+    volumes:
+      - ./backend:/app
+      - /app/venv
+
+  # ── Frontend con hot reload de Vite ──────────────────────────────────────
+  frontend:
+    # Usa el entrypoint que corrige permisos del volumen Windows y limpia caché de Vite
+    command: ["/usr/local/bin/frontend-entrypoint.sh"]
+    environment:
+      VITE_API_URL: http://localhost:8000
+      NODE_ENV: development
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules           # Excluir node_modules del mount
+    ports:
+      - "5173:5173"
+
+  # ── Redis ──────────────────────────
+  redis:
+    ports:
+      - "6379:6379"
+
+  # ── PostgreSQL ────────────────────
+  db:
+    ports:
+      - "5432:5432"

@@ -1,0 +1,47 @@
+# ruff.toml — BizLens AI Backend Linting (Fase 6)
+# Documentación: https://docs.astral.sh/ruff/configuration/
+
+[lint]
+# ── Reglas activas ────────────────────────────────────────────────────────────
+# E/W: pycodestyle (errores y warnings de estilo)
+# F: pyflakes (variables no usadas, imports no usados, undefined names)
+# I: isort (orden de imports)
+select = ["E", "W", "F", "I"]
+
+# ── Reglas ignoradas globalmente ──────────────────────────────────────────────
+ignore = [
+    "E501",   # line too long — docstrings/SQL/prompts largos son aceptables
+    "E711",   # comparison to None — SQLAlchemy usa == None en queries
+    "E712",   # comparison to True/False — SQLAlchemy lo necesita
+    "E402",   # module level import not at top — el proyecto usa imports condicionales/lazy
+    "E701",   # multiple statements on one line (colon) — dict inline en routers
+    "E702",   # multiple statements on one line (semicolon) — reports_router inline
+    "E722",   # bare except — files_router usa except genérico por compatibilidad
+    "E741",   # ambiguous variable name (l, O, I) — variable legacy
+    "F401",   # imported but unused — __init__.py re-exportan módulos
+    "F811",   # redefinition of unused — rate_limiter usa redefinición intencional
+    "F821",   # undefined name — pgvector se inyecta en runtime por alembic
+    "F823",   # local variable referenced before assignment — cost_engine pattern
+    # Nota: W503 no existe en Ruff (es regla de flake8)
+]
+
+# ── Exclusiones ───────────────────────────────────────────────────────────────
+exclude = [
+    ".git",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "alembic/versions/",   # migrations generadas automáticamente por alembic
+    "*.pyi",
+]
+
+# ── Configuración de imports ──────────────────────────────────────────────────
+[lint.isort]
+known-first-party = ["app"]
+
+[lint.per-file-ignores]
+# Tests: fixtures implícitos y boilerplate de testing
+"tests/**" = ["F811", "F401", "E501", "E402"]
+"tests/conftest.py" = ["E402", "F401"]
+# __init__.py re-exportan módulos públicos
+"**/__init__.py" = ["F401"]
