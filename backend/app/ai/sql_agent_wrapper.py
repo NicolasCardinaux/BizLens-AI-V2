@@ -24,9 +24,6 @@ logger = logging.getLogger(__name__)
 AGENT_ALLOWED_TABLES = [
     "fact_produccion",
     "fact_finanzas",
-    "staging_operaciones",
-    "staging_finanzas",
-    "staging_otros",
     "dim_tiempo",
     "dim_producto",
     "dim_linea",

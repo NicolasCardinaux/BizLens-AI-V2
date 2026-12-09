@@ -157,7 +157,9 @@ class TestAIRoleBasedAccessControl:
 
         mgr_tables = get_allowed_tables_for_role("gerente")
         assert "fact_finanzas" in mgr_tables
-        assert "staging_finanzas" in mgr_tables
+        assert "staging_finanzas" not in mgr_tables
+        assert "staging_operaciones" not in mgr_tables
+        assert "staging_otros" not in mgr_tables
 
     def test_process_chat_blocks_operario_financial_queries(self, db):
         resp = process_chat_message(

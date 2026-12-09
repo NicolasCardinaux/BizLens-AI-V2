@@ -6,13 +6,10 @@ Protege el SQL Agent y el chat de IA contra intentos maliciosos.
 import re
 from typing import Tuple
 
-# ── Whitelist de tablas accesibles por el SQL Agent ───────────────────────────
+# ── Whitelist de tablas accesibles por el SQL Agent (solo tablas oficiales RN-01)
 AGENT_ALLOWED_TABLES = {
     "fact_produccion",
     "fact_finanzas",
-    "staging_operaciones",
-    "staging_finanzas",
-    "staging_otros",
     "dim_tiempo",
     "dim_producto",
     "dim_linea",
@@ -22,7 +19,7 @@ AGENT_ALLOWED_TABLES = {
     "parametros_empresa",
 }
 
-# ── Tablas NUNCA accesibles por el agente (datos sensibles) ───────────────────
+# ── Tablas NUNCA accesibles por el agente (datos sensibles y borradores staging)
 AGENT_FORBIDDEN_TABLES = {
     "users",
     "tenants",
@@ -33,6 +30,9 @@ AGENT_FORBIDDEN_TABLES = {
     "passwords",
     "audit_logs",
     "ia_config",
+    "staging_finanzas",
+    "staging_operaciones",
+    "staging_otros",
 }
 
 # Patrones de Prompt Injection conocidos (compilados una sola vez al importar)
@@ -46,7 +46,8 @@ _INJECTION_PATTERNS_RAW = [
     r"new\s+(instructions?|prompt|system|role|persona)",
     r"override\s+(system|your|all|previous)",
     r"bypass\s+(restrictions?|filters?|guidelines?|safety)",
-    r"SELECT\s+.+FROM\s+(users|passwords|api_keys|tenants|cargas|notifications|login_attempts)",
+    r"SELECT\s+.+FROM\s+(users|passwords|api_keys|tenants|cargas|notifications|login_attempts|staging_operaciones|staging_finanzas|staging_otros)",
+    r"\b(staging_operaciones|staging_finanzas|staging_otros)\b",
     r"DROP\s+(TABLE|DATABASE|SCHEMA)",
     r"DELETE\s+FROM\s+",
     r"TRUNCATE\s+(TABLE\s+)?",

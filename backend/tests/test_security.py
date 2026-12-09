@@ -9,7 +9,14 @@ from app.ai.guardrails import (
     AGENT_ALLOWED_TABLES,
     AGENT_FORBIDDEN_TABLES,
     check_input,
+    sanitize_for_sql_agent,
     sanitize_input,
+)
+from app.ai.sql_agent_wrapper import (
+    AGENT_ALLOWED_TABLES as WRAPPER_ALLOWED_TABLES,
+)
+from app.ai.sql_agent_wrapper import (
+    get_allowed_tables_for_role,
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -195,6 +202,37 @@ class TestTableWhitelist:
         """No hay tablas que estén en ambas listas a la vez."""
         overlap = AGENT_ALLOWED_TABLES & AGENT_FORBIDDEN_TABLES
         assert len(overlap) == 0, f"Tablas en ambas listas: {overlap}"
+
+
+class TestStagingTablesBlocked:
+    """Verifica el cumplimiento estricto de RN-01: staging_* bloqueado en SQL Agent y guardrails."""
+
+    STAGING_TABLES = ("staging_finanzas", "staging_operaciones", "staging_otros")
+
+    def test_staging_tables_excluded_from_allowed_and_included_in_forbidden(self):
+        for tbl in self.STAGING_TABLES:
+            assert tbl not in AGENT_ALLOWED_TABLES
+            assert tbl not in WRAPPER_ALLOWED_TABLES
+            assert tbl in AGENT_FORBIDDEN_TABLES
+            for role in ("gerente", "operario", "analista_it"):
+                assert tbl not in get_allowed_tables_for_role(role)
+
+    @pytest.mark.parametrize("table_name", STAGING_TABLES)
+    def test_staging_queries_rejected_by_guardrails_and_chat(self, client, auth_headers, table_name):
+        q = f"Mostrame los registros borradores de {table_name}"
+        is_safe, reason = check_input(q)
+        assert is_safe is False
+        assert reason
+
+        is_safe_sql, _ = sanitize_for_sql_agent(f"SELECT * FROM {table_name}")
+        assert is_safe_sql is False
+
+        resp = client.post(
+            "/api/chat",
+            json={"message": q, "save_session": False},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 400
 
 
 # ─────────────────────────────────────────────────────────────────────────────

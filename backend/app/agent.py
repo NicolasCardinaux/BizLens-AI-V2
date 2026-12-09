@@ -347,11 +347,22 @@ def get_bizlens_agent(
             )
 
             def _search_docs_rbac(query: str) -> str:
-                docs = vectorstore.similarity_search(query, k=8)
+                tenant_filter = {"tenant_id": str(resolved_tid)} if resolved_tid is not None else None
+                if tenant_filter is not None:
+                    try:
+                        docs = vectorstore.similarity_search(query, k=8, filter=tenant_filter)
+                    except TypeError:
+                        docs = vectorstore.similarity_search(query, k=8)
+                else:
+                    docs = vectorstore.similarity_search(query, k=8)
+
                 filtered = []
                 for doc in docs:
                     meta = getattr(doc, "metadata", {}) or {}
                     content = getattr(doc, "page_content", "") or ""
+                    doc_tid = meta.get("tenant_id") if meta.get("tenant_id") is not None else meta.get("empresa_id")
+                    if resolved_tid is not None and doc_tid is not None and str(doc_tid) != str(resolved_tid):
+                        continue
                     if is_restricted and (
                         str(meta.get("tipo", "")).lower() == "finanzas"
                         or content.lstrip().startswith("Dato Financiero:")
